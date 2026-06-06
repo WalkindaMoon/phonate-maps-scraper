@@ -1,81 +1,114 @@
-import json, os, smtplib
+import os
+import time
+import logging
+from datetime import datetime
+
 import gspread
+from gspread.exceptions import APIError, SpreadsheetNotFound
 from google.oauth2.service_account import Credentials
-from datetime import datetime, date
-from email.mime.text import MIMEText
 
-from scraper import scrape_sector, SECTORS
-from validator import validate, deduplicate
-from sheets_writer import get_existing_ids, append_rows, log_errors
+# =========================
+# CONFIG
+# =========================
+SPREADSHEET_ID = "1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU"
+WORKSHEET_NAME = "Sheet1"  # change if needed
+RETRY_COUNT = 3
+RETRY_DELAY = 5  # seconds
 
-SCOPES = [
-    "https://spreadsheets.google.com/feeds",
-    "https://www.googleapis.com/auth/drive"
-]
+# =========================
+# LOGGING SETUP
+# =========================
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
 
+# =========================
+# AUTH + CLIENT
+# =========================
+def get_client():
+    """Create gspread client using service account credentials."""
+    try:
+        creds = Credentials.from_service_account_file(
+            "credentials.json",
+            scopes=["https://www.googleapis.com/auth/spreadsheets"]
+        )
+        client = gspread.authorize(creds)
+        logging.info("✅ Google Sheets client initialized")
+        return client
+    except Exception as e:
+        logging.error(f"❌ Failed to authenticate: {e}")
+        raise
+
+
+# =========================
+# GET SHEET WITH RETRIES
+# =========================
 def get_sheet():
-    creds_json = json.loads(os.environ["GOOGLE_CREDENTIALS"])
-    creds = Credentials.from_service_account_info(creds_json, scopes=SCOPES)
-    client = gspread.authorize(creds)
-    
-    return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU/edit?gid=641455236#gid=641455236")
+    """Open spreadsheet and worksheet with retry logic."""
+    client = get_client()
 
-def week_label():
-    today = date.today()
-    return f"{today.isocalendar().year}-W{today.isocalendar().week:02d}"
-
-def send_summary(summary):
-    body = "📊 Weekly Maps Scrape Summary\n\n"
-    for sector, s in summary.items():
-        body += f"  {sector}: +{s['new']} new | {s['errors']} errors | {s['total']} total\n"
-    body += f"\nWeek: {week_label()}"
-    body += f"\nRun at: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}"
-
-    msg            = MIMEText(body)
-    msg["Subject"] = f"Weekly Maps Report – {week_label()}"
-    msg["From"]    = os.environ["EMAIL_FROM"]
-    msg["To"]      = os.environ["EMAIL_TO"]
-
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
-        s.login(os.environ["EMAIL_FROM"], os.environ["EMAIL_PASS"])
-        s.send_message(msg)
-    print("Summary email sent.")
-
-def run_once():
-    print(f"Starting scrape – {datetime.utcnow().isoformat()}")
-    sheet   = get_sheet()
-    summary = {}
-
-    for sector, query in SECTORS.items():
-        print(f"  Scraping: {sector}...")
+    for attempt in range(1, RETRY_COUNT + 1):
         try:
-            ws       = sheet.worksheet(sector)
-        except gspread.exceptions.WorksheetNotFound:
-            ws       = sheet.add_worksheet(title=sector, rows=1000, cols=20)
+            logging.info(f"Opening spreadsheet (Attempt {attempt})")
+            spreadsheet = client.open_by_key(SPREADSHEET_ID)
 
-        raw      = scrape_sector(query)
-        existing = get_existing_ids(ws)
-        new_rows = deduplicate(existing, raw)
-        valid, bad = [], []
+            worksheet = spreadsheet.worksheet(WORKSHEET_NAME)
+            logging.info(f"✅ Connected to worksheet: {WORKSHEET_NAME}")
+            return worksheet
 
-        for row in new_rows:
-            errs = validate(row)
-            if errs:
-                log_errors(sheet, sector, row, errs)
-                bad.append(row)
-            else:
-                valid.append(row)
+        except SpreadsheetNotFound:
+            logging.error("❌ Spreadsheet not found.")
+            logging.error("Check:")
+            logging.error("- Spreadsheet ID is correct")
+            logging.error("- Service account has access")
+            raise
 
-        append_rows(ws, valid)
-        summary[sector] = {
-            "new":    len(valid),
-            "errors": len(bad),
-            "total":  len(existing) + len(valid)
-        }
-        print(f"    Done – {len(valid)} new records, {len(bad)} errors")
+        except APIError as e:
+            logging.warning(f"⚠️ API error: {e}")
+            if attempt == RETRY_COUNT:
+                raise
+            time.sleep(RETRY_DELAY)
 
-    send_summary(summary)
-    print("All done.")
+        except Exception as e:
+            logging.error(f"❌ Unexpected error: {e}")
+            if attempt == RETRY_COUNT:
+                raise
+            time.sleep(RETRY_DELAY)
 
+
+# =========================
+# MAIN TASK
+# =========================
+def run_once():
+    logging.info(f"🚀 Starting scrape – {datetime.utcnow().isoformat()}")
+
+    sheet = get_sheet()
+
+    try:
+        # Example: read current data
+        data = sheet.get_all_values()
+        logging.info(f"📊 Loaded {len(data)} rows")
+
+        # Example: append new row
+        new_row = ["Test", datetime.utcnow().isoformat()]
+        sheet.append_row(new_row)
+
+        logging.info("✅ Row appended successfully")
+
+    except APIError as e:
+        logging.error(f"❌ Failed during sheet operation: {e}")
+        raise
+
+    except Exception as e:
+        logging.error(f"❌ Unexpected runtime error: {e}")
+        raise
+
+    logging.info("✅ Finished successfully")
+
+
+# =========================
+# ENTRY POINT
+# =========================
 if __name__ == "__main__":
     run_once()
