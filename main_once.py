@@ -17,7 +17,8 @@ def get_sheet():
     creds_json = json.loads(os.environ["GOOGLE_CREDENTIALS"])
     creds = Credentials.from_service_account_info(creds_json, scopes=SCOPES)
     client = gspread.authorize(creds)
-    return client.open("Phonate - Maps Data")
+    
+    return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU/edit?gid=641455236#gid=641455236")
 
 def week_label():
     today = date.today()
