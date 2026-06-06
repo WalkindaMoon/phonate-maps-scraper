@@ -30,7 +30,7 @@ def get_client():
     """Create gspread client using service account credentials."""
     try:
         creds = Credentials.from_service_account_file(
-            "credentials.json",
+            "service_account.json",
             scopes=["https://www.googleapis.com/auth/spreadsheets"]
         )
         client = gspread.authorize(creds)
