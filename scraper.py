@@ -1,4 +1,4 @@
-import os
+﻿import os
 import requests
 from datetime import datetime
 
@@ -19,7 +19,6 @@ def scrape_sector(query, num_results=20):
         "api_key": os.environ["SERPAPI_KEY"],
         "num":     num_results,
     }
-
     response = requests.get(SERPAPI_ENDPOINT, params=params, timeout=30)
     response.raise_for_status()
     data   = response.json()
