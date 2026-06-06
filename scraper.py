@@ -1,6 +1,6 @@
 import os
+import requests
 from datetime import datetime
-from serpapi import GoogleSearch   # comes from google-search-results package
 
 SECTORS = {
     "Recruitment": "recruitment agency London UK",
@@ -8,6 +8,8 @@ SECTORS = {
     "Restaurant":  "Indian restaurant London UK",
     "Travel":      "travel agency London UK",
 }
+
+SERPAPI_ENDPOINT = "https://serpapi.com/search"
 
 def scrape_sector(query, num_results=20):
     params = {
@@ -17,8 +19,11 @@ def scrape_sector(query, num_results=20):
         "api_key": os.environ["SERPAPI_KEY"],
         "num":     num_results,
     }
-    results = GoogleSearch(params).get_dict()
-    places  = results.get("local_results", [])
+
+    response = requests.get(SERPAPI_ENDPOINT, params=params, timeout=30)
+    response.raise_for_status()
+    data   = response.json()
+    places = data.get("local_results", [])
 
     rows = []
     for p in places:
