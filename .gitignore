@@ -1,0 +1,13 @@
+# Google service account key - NEVER commit this
+service_account.json
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# OS
+.DS_Store
+Thumbs.db
