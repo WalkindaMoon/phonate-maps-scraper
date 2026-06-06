@@ -2,8 +2,8 @@ name: Weekly Maps Scraper
 
 on:
   schedule:
-    - cron: "0 7 * * 1"   # Every Monday at 07:00 UTC
-  workflow_dispatch:        # Allows manual trigger from GitHub UI
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
 
 jobs:
   scrape:
@@ -19,10 +19,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: |
-          pip install playwright gspread google-auth apscheduler serpapi
-          playwright install chromium
-          playwright install-deps chromium
+        run: pip install -r requirements.txt
 
       - name: Run scraper
         run: python main_once.py

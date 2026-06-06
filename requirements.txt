@@ -1,5 +1,3 @@
-playwright
+google-search-results
 gspread
 google-auth
-apscheduler
-serpapi

@@ -1,6 +1,6 @@
 import os
 from datetime import datetime
-from serpapi import GoogleSearch
+from serpapi import GoogleSearch   # comes from google-search-results package
 
 SECTORS = {
     "Recruitment": "recruitment agency London UK",
