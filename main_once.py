@@ -27,13 +27,11 @@ def get_client():
     creds = Credentials.from_service_account_info(json.loads(raw), scopes=SCOPES)
     return gspread.authorize(creds)
 
+
 def get_sheet():
     client = get_client()
-    sheet_id = os.environ.get("SHEET_ID", "").strip()
-    if not sheet_id:
-        raise ValueError("SHEET_ID secret is not set or is empty")
-    log.info(f"Opening sheet by ID: {sheet_id[:8]}...")
-    return client.open_by_key(sheet_id)
+    return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
+
     
 
 def week_label():
