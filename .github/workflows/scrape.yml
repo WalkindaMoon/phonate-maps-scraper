@@ -1,4 +1,5 @@
-name: Daily Maps Scraper
+﻿name: Daily Maps Scraper
+
 on:
   schedule:
     - cron: "0 6 * * *"
@@ -6,7 +7,10 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main        # also runs on every push, keeping the repo "active"
+      - main
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   scrape:
@@ -14,18 +18,15 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.2.2
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: |
-          pip install playwright gspread google-auth apscheduler serpapi
-          playwright install chromium
-          playwright install-deps chromium
+        run: pip install -r requirements.txt
 
       - name: Run scraper
         run: python main_once.py
