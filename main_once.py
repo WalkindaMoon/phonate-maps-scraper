@@ -29,15 +29,11 @@ def get_client():
 
 def get_sheet():
     client = get_client()
-    sheet_id = os.environ.get("SHEET_ID", "")
-
-    log.info(f"SHEET_ID value: {sheet_id}")
-
-    if sheet_id:
-        log.info("Using open_by_key")
-        return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
-    
-log.warning("SHEET_ID missing, falling back to name")
+    sheet_id = os.environ.get("SHEET_ID", "").strip()
+    if not sheet_id:
+        raise ValueError("SHEET_ID secret is not set or is empty")
+    log.info(f"Opening sheet by ID: {sheet_id[:8]}...")
+    return client.open_by_key(sheet_id)
     
 
 def week_label():
