@@ -30,7 +30,7 @@ def get_client():
 
 def get_sheet():
     client = get_client()
-    return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
+    return client.open_by_key(os.environ.get("SHEET_ID", "1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU"))
 
 
 def week_label():
