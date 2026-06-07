@@ -27,16 +27,18 @@ def get_client():
     creds = Credentials.from_service_account_info(json.loads(raw), scopes=SCOPES)
     return gspread.authorize(creds)
 
-
 def get_sheet():
     client = get_client()
     sheet_id = os.environ.get("SHEET_ID", "")
-    
-    if sheet_id:
-        return client.open_by_key(sheet_id)
-    
-    return client.open("Phonate_Maps_Data")
 
+    log.info(f"SHEET_ID value: {sheet_id}")
+
+    if sheet_id:
+        log.info("Using open_by_key")
+        return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
+    
+log.warning("SHEET_ID missing, falling back to name")
+    return client.open("Phonate_Maps_Data")
 
 def week_label():
     today = date.today()
