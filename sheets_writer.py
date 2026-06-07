@@ -5,6 +5,20 @@ HEADERS = [
     "rating", "reviews", "hours", "maps_url", "scraped_at"
 ]
 
+# Maps the SECTORS key to the correct sheet tab
+TAB_MAP = {
+    "Recruitment": "Recruitment",
+    "Law":         "Law",
+    "Restaurant":  "Restaurant",
+    "Travel":      "Travel",
+}
+
+def get_tab_name(sector_key):
+    for prefix, tab in TAB_MAP.items():
+        if sector_key.startswith(prefix):
+            return tab
+    return sector_key
+
 def get_existing_ids(ws):
     try:
         records = ws.get_all_records()

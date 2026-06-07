@@ -3,15 +3,50 @@ import requests
 from datetime import datetime
 
 SECTORS = {
-    "Recruitment": "recruitment agency London UK",
-    "Law":         "law firm solicitors London UK",
-    "Restaurant":  "Indian restaurant London UK",
-    "Travel":      "travel agency London UK",
+
+    # ── Recruitment (8 cities) ──────────────────────────────────────────
+    "Recruitment London":      "recruitment agency London UK",
+    "Recruitment Manchester":  "recruitment agency Manchester UK",
+    "Recruitment Birmingham":  "recruitment agency Birmingham UK",
+    "Recruitment Leeds":       "recruitment agency Leeds UK",
+    "Recruitment Edinburgh":   "recruitment agency Edinburgh UK",
+    "Recruitment Bristol":     "recruitment agency Bristol UK",
+    "Recruitment Glasgow":     "recruitment agency Glasgow UK",
+    "Recruitment Liverpool":   "recruitment agency Liverpool UK",
+
+    # ── Law Firms (7 cities) ────────────────────────────────────────────
+    "Law London":              "law firm solicitors London UK",
+    "Law Manchester":          "law firm solicitors Manchester UK",
+    "Law Birmingham":          "law firm solicitors Birmingham UK",
+    "Law Leeds":               "law firm solicitors Leeds UK",
+    "Law Bristol":             "law firm solicitors Bristol UK",
+    "Law Edinburgh":           "law firm solicitors Edinburgh UK",
+    "Law Sheffield":           "law firm solicitors Sheffield UK",
+
+    # ── Indian Restaurants (8 cities) ──────────────────────────────────
+    "Restaurant London":       "Indian restaurant London UK",
+    "Restaurant Birmingham":   "Indian restaurant Birmingham UK",
+    "Restaurant Leicester":    "Indian restaurant Leicester UK",
+    "Restaurant Manchester":   "Indian restaurant Manchester UK",
+    "Restaurant Bradford":     "Indian restaurant Bradford UK",
+    "Restaurant Leeds":        "Indian restaurant Leeds UK",
+    "Restaurant Glasgow":      "Indian restaurant Glasgow UK",
+    "Restaurant Nottingham":   "Indian restaurant Nottingham UK",
+
+    # ── Travel Agencies (7 cities) ──────────────────────────────────────
+    "Travel London":           "travel agency London UK",
+    "Travel Manchester":       "travel agency Manchester UK",
+    "Travel Birmingham":       "travel agency Birmingham UK",
+    "Travel Glasgow":          "travel agency Glasgow UK",
+    "Travel Leeds":            "travel agency Leeds UK",
+    "Travel Bristol":          "travel agency Bristol UK",
+    "Travel Liverpool":        "travel agency Liverpool UK",
+
 }
 
 SERPAPI_ENDPOINT = "https://serpapi.com/search"
 
-def scrape_sector(query, num_results=20):
+def scrape_sector(query, num_results=60):
     params = {
         "engine":  "google_maps",
         "q":       query,

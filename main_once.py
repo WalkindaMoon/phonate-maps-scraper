@@ -10,7 +10,12 @@ from google.oauth2.service_account import Credentials
 
 from scraper import scrape_sector, SECTORS
 from validator import validate, deduplicate
-from sheets_writer import get_existing_ids, append_rows, log_errors
+from sheets_writer import get_existing_ids, append_rows, log_errors, get_tab_name
+
+# Inside the sector loop replace:
+ws = sheet.worksheet(sector)
+# With:
+ws = sheet.worksheet(get_tab_name(sector))
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 log = logging.getLogger(__name__)
