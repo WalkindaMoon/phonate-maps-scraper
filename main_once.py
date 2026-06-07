@@ -85,10 +85,27 @@ def run_once():
         log.info(f"Scraping: {sector}")
 
         try:
-            ws = sheet.worksheet(tab_name)
-        except gspread.exceptions.WorksheetNotFound:
+            #ws = sheet.worksheet(tab_name)
+            
+all_worksheets = {ws.title: ws for ws in sheet.worksheets()}
+
+for sector, query in SECTORS.items():
+    tab_name = get_tab_name(sector)
+    log.info(f"Scraping: {sector}")
+
+    time.sleep(1)
+
+    try:
+        ws = all_worksheets.get(tab_name)
+
+        if not ws:
             log.info(f"Creating tab: {tab_name}")
             ws = sheet.add_worksheet(title=tab_name, rows=1000, cols=20)
+            all_worksheets[tab_name] = ws
+
+    except Exception as e:
+        log.error(f"{sector} worksheet error: {e}")
+        continue
 
         try:
             raw      = scrape_sector(query)
