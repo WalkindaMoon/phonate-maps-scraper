@@ -38,7 +38,7 @@ def get_sheet():
         return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
     
 log.warning("SHEET_ID missing, falling back to name")
-    #return client.open("Phonate_Maps_Data")
+    
 
 def week_label():
     today = date.today()
