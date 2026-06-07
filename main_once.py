@@ -12,11 +12,6 @@ from scraper import scrape_sector, SECTORS
 from validator import validate, deduplicate
 from sheets_writer import get_existing_ids, append_rows, log_errors, get_tab_name
 
-# Inside the sector loop replace:
-ws = sheet.worksheet(sector)
-# With:
-ws = sheet.worksheet(get_tab_name(sector))
-
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 log = logging.getLogger(__name__)
 
@@ -37,28 +32,33 @@ def get_sheet():
     client = get_client()
     return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
 
-    
 
 def week_label():
     today = date.today()
     return f"{today.isocalendar().year}-W{today.isocalendar().week:02d}"
 
+
 def send_summary(summary):
     email_from = os.environ.get("EMAIL_FROM", "")
-    email_to   = os.environ.get("EMAIL_TO",   "")
-    email_pass = os.environ.get("EMAIL_PASS",  "")
+    email_to   = os.environ.get("EMAIL_TO", "")
+    email_pass = os.environ.get("EMAIL_PASS", "")
+
     if not all([email_from, email_to, email_pass]):
         log.warning("Email secrets not set - skipping summary email")
         return
+
     body = "Weekly Maps Scrape Summary\n\n"
     for sector, s in summary.items():
         body += f"  {sector}: +{s['new']} new | {s['errors']} errors | {s['total']} total\n"
+
     body += f"\nWeek:   {week_label()}"
     body += f"\nRan at: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}"
+
     msg = MIMEText(body)
     msg["Subject"] = f"Weekly Maps Report - {week_label()}"
     msg["From"]    = email_from
     msg["To"]      = email_to
+
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
             s.login(email_from, email_pass)
@@ -67,42 +67,61 @@ def send_summary(summary):
     except Exception as e:
         log.error(f"Email failed: {e}")
 
+
 def run_once():
     log.info(f"Starting scrape - {datetime.utcnow().isoformat()}")
+
     try:
         sheet = get_sheet()
         log.info("Connected to Google Sheet")
     except Exception as e:
         log.error(f"Failed to connect to sheet: {e}")
         raise
+
     summary = {}
+
     for sector, query in SECTORS.items():
+        tab_name = get_tab_name(sector)
         log.info(f"Scraping: {sector}")
+
         try:
-            ws = sheet.worksheet(sector)
+            ws = sheet.worksheet(tab_name)
         except gspread.exceptions.WorksheetNotFound:
-            log.info(f"Creating tab: {sector}")
-            ws = sheet.add_worksheet(title=sector, rows=1000, cols=20)
+            log.info(f"Creating tab: {tab_name}")
+            ws = sheet.add_worksheet(title=tab_name, rows=1000, cols=20)
+
         try:
             raw      = scrape_sector(query)
             existing = get_existing_ids(ws)
             new_rows = deduplicate(existing, raw)
+
             valid, bad = [], []
+
             for row in new_rows:
                 errs = validate(row)
                 if errs:
-                    log_errors(sheet, sector, row, errs)
+                    log_errors(sheet, tab_name, row, errs)
                     bad.append(row)
                 else:
                     valid.append(row)
+
             append_rows(ws, valid)
-            summary[sector] = {"new": len(valid), "errors": len(bad), "total": len(existing) + len(valid)}
+
+            summary[sector] = {
+                "new": len(valid),
+                "errors": len(bad),
+                "total": len(existing) + len(valid),
+            }
+
             log.info(f"Done {sector}: {len(valid)} new, {len(bad)} errors")
+
         except Exception as e:
             log.error(f"{sector} failed: {e}")
             summary[sector] = {"new": 0, "errors": 1, "total": 0}
+
     send_summary(summary)
     log.info("All done.")
+
 
 if __name__ == "__main__":
     run_once()
