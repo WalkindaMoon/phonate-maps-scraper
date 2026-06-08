@@ -2,11 +2,13 @@
 import os
 import smtplib
 import logging
+import time
 from datetime import datetime, date
 from email.mime.text import MIMEText
 
 import gspread
 from google.oauth2.service_account import Credentials
+from gspread.exceptions import APIError
 
 from scraper import scrape_sector, SECTORS
 from validator import validate, deduplicate
@@ -20,19 +22,22 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive",
 ]
 
+# ✅ ---------------- GOOGLE CONNECTION ----------------
 def get_client():
     raw = os.environ.get("GOOGLE_CREDENTIALS", "")
     if not raw:
         raise ValueError("GOOGLE_CREDENTIALS secret is not set")
+
     creds = Credentials.from_service_account_info(json.loads(raw), scopes=SCOPES)
     return gspread.authorize(creds)
 
 
 def get_sheet():
     client = get_client()
-    return client.open_by_key(os.environ.get("SHEET_ID", "1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU"))
+    return client.open_by_key("1IC8gC-P_hqghWhtvwIc1Wf07rhdoB1vH95VWf2J9ypU")
 
 
+# ✅ ---------------- UTIL ----------------
 def week_label():
     today = date.today()
     return f"{today.isocalendar().year}-W{today.isocalendar().week:02d}"
@@ -47,15 +52,15 @@ def send_summary(summary):
         log.warning("Email secrets not set - skipping summary email")
         return
 
-    body = "Weekly Maps Scrape Summary\n\n"
+    body = "Daily Maps Scrape Summary\n\n"
     for sector, s in summary.items():
-        body += f"  {sector}: +{s['new']} new | {s['errors']} errors | {s['total']} total\n"
+        body += f"{sector}: +{s['new']} new | {s['errors']} errors | {s['total']} total\n"
 
     body += f"\nWeek:   {week_label()}"
     body += f"\nRan at: {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}"
 
     msg = MIMEText(body)
-    msg["Subject"] = f"Weekly Maps Report - {week_label()}"
+    msg["Subject"] = f"Daily Maps Report - {week_label()}"
     msg["From"]    = email_from
     msg["To"]      = email_to
 
@@ -68,12 +73,38 @@ def send_summary(summary):
         log.error(f"Email failed: {e}")
 
 
+# ✅ ---------------- SAFE WORKSHEET HANDLING ----------------
+def get_or_create_worksheet(sheet, cache, tab_name):
+    for attempt in range(3):
+        try:
+            ws = cache.get(tab_name)
+            if ws:
+                return ws
+
+            log.info(f"Creating tab: {tab_name}")
+            ws = sheet.add_worksheet(title=tab_name, rows=1000, cols=20)
+            cache[tab_name] = ws
+            return ws
+
+        except APIError as e:
+            if "429" in str(e):
+                log.warning("Rate limit hit, retrying in 5 seconds...")
+                time.sleep(5)
+            else:
+                raise
+
+
+# ✅ ---------------- MAIN LOGIC ----------------
 def run_once():
     log.info(f"Starting scrape - {datetime.utcnow().isoformat()}")
 
     try:
         sheet = get_sheet()
         log.info("Connected to Google Sheet")
+
+        # ✅ IMPORTANT: Cache all worksheets (prevents 429 errors)
+        all_worksheets = {ws.title: ws for ws in sheet.worksheets()}
+
     except Exception as e:
         log.error(f"Failed to connect to sheet: {e}")
         raise
@@ -84,30 +115,12 @@ def run_once():
         tab_name = get_tab_name(sector)
         log.info(f"Scraping: {sector}")
 
-        try:
-            #ws = sheet.worksheet(tab_name)
-            
-all_worksheets = {ws.title: ws for ws in sheet.worksheets()}
-
-for sector, query in SECTORS.items():
-    tab_name = get_tab_name(sector)
-    log.info(f"Scraping: {sector}")
-
-    time.sleep(1)
-
-    try:
-        ws = all_worksheets.get(tab_name)
-
-        if not ws:
-            log.info(f"Creating tab: {tab_name}")
-            ws = sheet.add_worksheet(title=tab_name, rows=1000, cols=20)
-            all_worksheets[tab_name] = ws
-
-    except Exception as e:
-        log.error(f"{sector} worksheet error: {e}")
-        continue
+        # ✅ Prevent hitting API burst limits
+        time.sleep(1)
 
         try:
+            ws = get_or_create_worksheet(sheet, all_worksheets, tab_name)
+
             raw      = scrape_sector(query)
             existing = get_existing_ids(ws)
             new_rows = deduplicate(existing, raw)
@@ -140,5 +153,7 @@ for sector, query in SECTORS.items():
     log.info("All done.")
 
 
+# ✅ ---------------- ENTRY ----------------
 if __name__ == "__main__":
     run_once()
+``
